@@ -18,6 +18,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 | Droits | **Seul l'admin** ajoute, modifie, supprime ou réordonne les cadeaux et les listes. La famille peut **seulement réserver** |
 | Accès | Prénom + **code familial** (`FAMILY_CODE`) pour la famille, prénom + **mot de passe** (`ADMIN_PASSWORD`) pour l'admin. Pas de comptes individuels |
 | Qui a réservé | La réservation est enregistrée au prénom saisi à la connexion. **Seul l'admin voit qui offre quoi** (noms sur les fiches + onglet « Qui offre quoi »). La famille voit seulement « Déjà réservé » et ses propres réservations : `state()` remplace les autres réservations par `{ by: null }` côté serveur (décision du 2026-12-01) |
+| Hors liste | La famille peut ajouter un cadeau **hors liste** (« J'offre autre chose ») : titre, prix, lien, note, sans photo. Il est réservé d'office à son nom, visible de tous avec le badge « Hors liste » ; seuls l'admin et l'auteur voient qui l'a ajouté. L'auteur peut le retirer (ce qui le supprime), l'admin peut le modifier ou le supprimer (décision du 2026-12-01) |
 | Filles | Elles n'ont **pas accès** à l'appli : pas de mode enfant |
 | Masquage | **Pas besoin** de cacher les réservations au propriétaire d'une liste |
 | Budget | Pas de plafond. On affiche seulement un total estimé par personne (« Mes cadeaux ») |
@@ -30,6 +31,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 - Chaque cadeau peut avoir : un titre, une photo (prise au téléphone et redimensionnée à ~900 px dans le navigateur), un prix indicatif, jusqu'à 6 liens, une note, un drapeau prioritaire et un drapeau « plusieurs personnes peuvent l'offrir » (`multi`, pour les bonbons, les cartes cadeaux, etc.).
 - Le bouton « Je m'en occupe » réserve un cadeau. Ensuite, la personne suit le statut **Réservé → Acheté → Emballé** et peut saisir le montant payé.
 - Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (admin seulement : cadeaux regroupés par personne, cadeaux restants, retrait d'une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
+- Bouton « J'offre autre chose » en bas de chaque liste (famille et admin) : crée un cadeau `extra` déjà réservé, limité à 30 par personne. Annuler la réservation de l'auteur (par lui ou par l'admin) supprime le cadeau.
 - Export PDF : `window.print()` avec une feuille de style `@media print`.
 - Écran de connexion : prénom + code familial uniquement ; l'accès admin est caché : un appui sur le badge « NOËL » en haut bascule vers le mot de passe admin (un nouvel appui revient au code familial), rien d'autre ne l'indique (demande du 2026-12-01).
 - Le lien `/?code=XXXX` préremplit le code familial. L'appli est installable sur l'écran d'accueil (manifest et icône SVG).
@@ -58,15 +60,15 @@ README.md           Guide de déploiement pas à pas
 
 - `settings(key, value JSON)` : `title`, `theme`, `snow`
 - `lists(id, name, emoji, intro, ord)`
-- `gifts(id, list_id, title, priority, note, links JSON, price, image, multi, ord, created_at)`
+- `gifts(id, list_id, title, priority, note, links JSON, price, image, multi, ord, created_at, extra_by, extra_key)` : `extra_*` = auteur d'un cadeau hors liste (colonnes ajoutées par `ALTER TABLE` dans `init()`)
 - `reservations(gift_id, by_name, by_key, status, note, paid, at)`, clé primaire `(gift_id, by_key)`. `by_key` est le prénom normalisé (minuscules, sans accents).
 - `images(id, mime, data base64, created_at)`, servies par `GET /api/img/:id`
 
 ### Routes `/api/*`
 
 Publiques : `POST login`, `POST logout`.
-Connecté : `GET state`, `POST|PUT|DELETE gifts/:id/reserve`, `GET img/:id`.
-Admin : `POST gifts`, `PUT|DELETE gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`.
+Connecté : `GET state`, `POST|PUT|DELETE gifts/:id/reserve`, `POST lists/:id/extra` (hors liste), `DELETE gifts/:id` (admin, ou auteur d'un cadeau hors liste), `GET img/:id`.
+Admin : `POST gifts`, `PUT gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`.
 
 ## Thèmes
 

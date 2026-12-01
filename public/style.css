@@ -296,3 +296,8 @@ select.status { width: auto; padding: 6px 10px; font-size: 14px; border-radius: 
 
 /* Le badge « Noël » de la connexion est aussi l'accès admin caché */
 button.tree { display: block; margin: 0 auto; background: none; border: 0; padding: 0; color: inherit; cursor: default; -webkit-tap-highlight-color: transparent; }
+
+/* Cadeaux hors liste (ajoutés par la famille) */
+.badge.extra { background: transparent; border: 1px dashed currentColor; font-weight: 600; }
+.extra-cta { margin: 22px 0 8px; text-align: center; }
+.extra-cta p { margin: 0 0 8px; }

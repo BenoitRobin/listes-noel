@@ -184,6 +184,8 @@ function viewList(id) {
         <button class="chip" data-act="print">Exporter en PDF</button>
         ${S.me.admin ? `<button class="chip" data-act="edit-list" data-id="${l.id}">Modifier la liste</button>` : ''}</div>
       <div class="gifts">${gs.map(giftCard).join('') || '<p class="muted">Rien ici pour le moment.</p>'}</div>
+      <div class="extra-cta no-print"><p class="muted small">Vous offrez quelque chose qui n’est pas dans la liste ? Ajoutez-le pour éviter les doublons.</p>
+        <button class="btn ghost" data-act="new-extra" data-list="${l.id}">＋ J’offre autre chose</button></div>
       </main>
       ${S.me.admin ? `<button class="btn primary fab no-print" data-act="new-gift" data-list="${l.id}" aria-label="Ajouter un cadeau">＋</button>` : ''}`;
 }
@@ -199,7 +201,7 @@ function giftCard(g) {
   let actions;
   if (mine) {
     actions = `<select class="status" data-act="status" data-id="${g.id}" aria-label="Statut">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${mine.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-      <button class="btn sm ghost" data-act="unreserve" data-id="${g.id}">Annuler</button>`;
+      <button class="btn sm ghost" data-act="${g.addedByMe ? 'del-extra' : 'unreserve'}" data-id="${g.id}">${g.addedByMe ? 'Retirer' : 'Annuler'}</button>`;
   } else if (!taken) {
     actions = `<button class="btn sm accent" data-act="reserve" data-id="${g.id}">Je m’en occupe${g.multi && res.length ? ' aussi' : ''}</button>`;
   } else actions = '';
@@ -207,7 +209,7 @@ function giftCard(g) {
     <div class="pic">${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : `${emo('🎁')}<span class="ini">${esc(g.title.replace(/^[^\p{L}\d]+/u, '').slice(0, 1))}</span>`}</div>
     <div>
       <h3>${g.priority ? '<span class="star" title="Prioritaire">★</span> ' : ''}${esc(g.title)}</h3>
-      <div class="meta">${g.price != null ? `<span class="price">≈ ${euro(g.price)}</span>` : ''}${g.multi ? '<span>👥 Plusieurs personnes peuvent l’offrir</span>' : ''}</div>
+      <div class="meta">${g.extra ? `<span class="badge extra">Hors liste${g.addedBy && !g.addedByMe ? ' · ajouté par ' + esc(g.addedBy) : ''}</span>` : ''}${g.price != null ? `<span class="price">≈ ${euro(g.price)}</span>` : ''}${g.multi ? '<span>👥 Plusieurs personnes peuvent l’offrir</span>' : ''}</div>
       ${g.note ? `<p class="note">${esc(g.note)}</p>` : ''}
       ${g.links.length ? `<div class="links">${g.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(host(u))}</a>`).join('')}</div>` : ''}
     </div>
@@ -230,7 +232,7 @@ function viewMine() {
         <div class="stat"><b>${wrapped}/${mine.length}</b><span>Emballés</span></div></div>
       ${byList.map(({ l, items }) => `<section class="section card"><h2>${emo(l.emoji)} ${esc(l.name)}</h2>
         ${items.map(({ g, r }) => `<div class="line"><div class="t"><b>${esc(g.title)}</b>
-          <span class="muted small">${g.price != null ? 'Prix indicatif ' + euro(g.price) : 'Pas de prix indiqué'}</span></div>
+          <span class="muted small">${g.extra ? 'Hors liste · ' : ''}${g.price != null ? 'Prix indicatif ' + euro(g.price) : 'Pas de prix indiqué'}</span></div>
           <input type="text" inputmode="decimal" class="no-print" style="width:88px;padding:8px" placeholder="Payé €" value="${r.paid ?? ''}" data-act="paid" data-id="${g.id}" aria-label="Prix payé">
           <select class="status" data-act="status" data-id="${g.id}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
       </section>`).join('') || '<p class="card">Vous n’avez encore rien réservé. Allez voir les <a href="#/">listes</a> !</p>'}
@@ -254,7 +256,7 @@ function viewWho() {
       ${names.map(n => {
         const items = givers[n]; const tot = items.reduce((s, x) => s + (x.r.paid ?? x.g.price ?? 0), 0);
         return `<section class="section card"><h2>${esc(n)} <span class="muted small" style="font-family:var(--body-font)">${items.length} cadeau${items.length > 1 ? 'x' : ''}${tot ? ' · ≈ ' + euro(tot) : ''}</span></h2>
-          ${items.map(({ g, r }) => `<div class="line"><div class="t"><b>${esc(g.title)}</b><span class="muted small">pour ${esc(listName(g.listId))}</span></div>
+          ${items.map(({ g, r }) => `<div class="line"><div class="t"><b>${esc(g.title)}</b><span class="muted small">pour ${esc(listName(g.listId))}${g.extra ? ' · hors liste' : ''}</span></div>
             <span class="badge ${r.status === 'reserve' ? 'res' : r.status}">${STATUS[r.status]}</span>
             ${S.me.admin && keyOf(n) !== keyOf(S.me.name) ? `<button class="btn sm ghost no-print" data-act="admin-unreserve" data-id="${g.id}" data-by="${esc(n)}" title="Retirer cette réservation">✕</button>` : ''}</div>`).join('')}
         </section>`;
@@ -323,6 +325,19 @@ function giftForm(g, listId) {
       <span class="grow"></span><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn primary">Enregistrer</button></div>
   </form>`);
 }
+// Cadeau hors liste (famille) : titre, prix, lien, note. Il est réservé d'office au nom de l'auteur.
+function extraForm(listId) {
+  const l = S.lists.find(x => x.id === listId);
+  modal(`<form id="extra-form" data-list="${listId}">
+    <h2>J’offre autre chose</h2>
+    <p class="small muted" style="margin-top:0">Pour ${esc(l ? l.name : '')}. Le cadeau sera réservé à votre nom. Les autres verront qu’il est pris, sans savoir que c’est vous.</p>
+    <label for="xt">Quoi ?</label><input id="xt" type="text" name="title" required maxlength="200" placeholder="ex. Puzzle 1000 pièces">
+    <label for="xp">Prix indicatif (€, facultatif)</label><input id="xp" type="text" inputmode="decimal" name="price">
+    <label for="xl">Lien (facultatif)</label><input id="xl" type="text" inputmode="url" autocapitalize="none" name="link" placeholder="https://…">
+    <label for="xn">Note (facultatif)</label><textarea id="xn" name="note" maxlength="1000"></textarea>
+    <div class="foot"><span class="grow"></span><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn primary">Ajouter</button></div>
+  </form>`);
+}
 function listForm(l) {
   l = l || { name: '', emoji: '🎁', intro: '' };
   modal(`<form id="list-form" data-id="${l.id || ''}">
@@ -344,6 +359,12 @@ document.addEventListener('submit', async e => {
       links: d.links.split(/\s*\n\s*/).filter(Boolean), priority: !!d.priority, multi: !!d.multi };
     const id = f.dataset.id;
     try { await api(id ? 'PUT' : 'POST', id ? 'gifts/' + id : 'gifts', body); closeModal(); toast(id ? 'Cadeau modifié' : 'Cadeau ajouté'); render(); }
+    catch (err) { toast('⚠️ ' + err.message); }
+  }
+  if (f.id === 'extra-form') {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    try { await api('POST', `lists/${f.dataset.list}/extra`, d); closeModal(); toast('C’est noté, merci !'); render(); }
     catch (err) { toast('⚠️ ' + err.message); }
   }
   if (f.id === 'list-form') {
@@ -401,6 +422,8 @@ document.addEventListener('click', async e => {
     case 'unreserve': if (confirm('Annuler votre réservation ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Réservation annulée'); break;
     case 'admin-unreserve': if (confirm(`Retirer la réservation de ${el.dataset.by} ?`)) act(api('DELETE', `gifts/${id}/reserve`, { by: el.dataset.by }), 'Réservation retirée'); break;
     case 'new-gift': giftForm(null, el.dataset.list); break;
+    case 'new-extra': extraForm(el.dataset.list); break;
+    case 'del-extra': if (confirm('Retirer ce cadeau hors liste ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Cadeau retiré'); break;
     case 'edit-gift': giftForm(S.gifts.find(g => g.id === id)); break;
     case 'del-gift': if (confirm('Supprimer ce cadeau (et ses réservations) ?')) { closeModal(); act(api('DELETE', 'gifts/' + id), 'Cadeau supprimé'); } break;
     case 'move-gift': {
