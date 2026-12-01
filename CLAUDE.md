@@ -6,7 +6,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 ## Contexte
 
 - Appli web privée de listes de Noël pour une famille. Le propriétaire est le papa (rôle **admin**).
-- Listes : **Lorette**, **Mathilde** (les deux filles), **Maman**, **Papa** (ces deux-là sont vides au départ).
+- Listes : **Lorette**, **Mathilde** (les deux filles), **Raqueo** et **Beud** (les parents, listes vides au départ ; ex-« Maman » et « Papa », renommées le 2026-12-01).
 - Les listes des filles viennent de photos de leurs lettres (`../assetsListes/`) et sont préremplies dans `lib/seed.json`.
 - Au moins 10 personnes de la famille consultent l'appli, surtout sur **mobile**.
 
