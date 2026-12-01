@@ -105,7 +105,7 @@ function render() {
 function hero(title, sub, back) {
   return `<header class="hero"><div class="wrap">
     <div class="top">${back ? `<a class="back no-print" href="${back}">← Retour</a>` : `<span>${emo('🎄')} Joyeux Noël</span>`}
-      <span class="who">${S.me.admin ? emo('👑') + ' ' : ''}${esc(S.me.name)}</span></div>
+      <button class="who no-print" data-act="logout" title="Se déconnecter">${S.me.admin ? emo('👑') + ' ' : ''}${esc(S.me.name)} · Déconnexion</button></div>
     <h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}
   </div></header><div class="garland"></div>`;
 }
@@ -422,7 +422,7 @@ document.addEventListener('click', async e => {
     case 'theme': act(api('PUT', 'settings', { theme: el.dataset.v }), 'Thème « ' + THEMES[el.dataset.v].name + ' »'); break;
     case 'save-title': act(api('PUT', 'settings', { title: $('#st').value }), 'Titre enregistré'); break;
     case 'copy': navigator.clipboard?.writeText(el.dataset.v).then(() => toast('Lien copié')); break;
-    case 'logout': await api('POST', 'logout').catch(() => {}); S = null; render(); break;
+    case 'logout': if (!confirm('Se déconnecter ?')) break; await api('POST', 'logout').catch(() => {}); S = null; render(); break;
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
