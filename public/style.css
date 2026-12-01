@@ -294,6 +294,5 @@ select.status { width: auto; padding: 6px 10px; font-size: 14px; border-radius: 
 
 .modern .edit-btn .pen { display: inline; } .edit-btn .pen { display: none; }
 
-/* Accès admin discret sur l'écran de connexion */
-.admin-link { position: fixed; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); background: none; border: 0; color: var(--muted); opacity: .55; font-size: 12px; padding: 8px; cursor: pointer; }
-.admin-link:hover, .admin-link:focus-visible { opacity: 1; }
+/* Le badge « Noël » de la connexion est aussi l'accès admin caché */
+button.tree { display: block; margin: 0 auto; background: none; border: 0; padding: 0; color: inherit; cursor: default; -webkit-tap-highlight-color: transparent; }

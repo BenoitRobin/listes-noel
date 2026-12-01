@@ -31,7 +31,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 - Le bouton « Je m'en occupe » réserve un cadeau. Ensuite, la personne suit le statut **Réservé → Acheté → Emballé** et peut saisir le montant payé.
 - Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (admin seulement : cadeaux regroupés par personne, cadeaux restants, retrait d'une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
 - Export PDF : `window.print()` avec une feuille de style `@media print`.
-- Écran de connexion : prénom + code familial uniquement ; l'accès admin est un petit lien « Admin » discret en bas à droite (demande du 2026-12-01).
+- Écran de connexion : prénom + code familial uniquement ; l'accès admin est caché : un appui sur le badge « NOËL » en haut bascule vers le mot de passe admin (un nouvel appui revient au code familial), rien d'autre ne l'indique (demande du 2026-12-01).
 - Le lien `/?code=XXXX` préremplit le code familial. L'appli est installable sur l'écran d'accueil (manifest et icône SVG).
 
 ## Architecture

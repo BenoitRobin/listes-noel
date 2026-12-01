@@ -118,7 +118,7 @@ function tabbar(v) {
 function renderLogin() {
   const saved = localStorage.getItem('noel-name') || '';
   app.innerHTML = `<div class="login">
-    <div class="tree">${emo('🎄')}<span class="mark">Noël</span></div>
+    <button type="button" class="tree" data-tab="${ui.loginTab === 'family' ? 'admin' : 'family'}" aria-label="Noël">${emo('🎄')}<span class="mark">Noël</span></button>
     <h1>Listes de Noël</h1>
     <p class="muted" style="text-align:center;margin:0">Pour voir les listes et réserver un cadeau.</p>
     <form class="card" id="login" style="margin-top:20px">
@@ -130,7 +130,6 @@ function renderLogin() {
       <div class="err" id="lerr"></div>
       <button class="btn primary" style="width:100%;margin-top:6px">Entrer</button>
     </form>
-    <button type="button" class="admin-link" data-tab="${ui.loginTab === 'family' ? 'admin' : 'family'}">${ui.loginTab === 'family' ? 'Admin' : '← Accès famille'}</button>
     </div>`;
   const code = new URLSearchParams(location.search).get('code');
   if (code && $('#lc')) $('#lc').value = code;
