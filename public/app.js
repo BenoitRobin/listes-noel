@@ -95,7 +95,7 @@ function render() {
   let html;
   if (r.view === 'l') html = viewList(r.id);
   else if (r.view === 'moi') html = viewMine();
-  else if (r.view === 'qui') html = viewWho();
+  else if (r.view === 'qui' && S.me.admin) html = viewWho();
   else if (r.view === 'reglages' && S.me.admin) html = viewSettings();
   else html = viewHome();
   app.innerHTML = html + tabbar(r.view);
@@ -111,7 +111,7 @@ function hero(title, sub, back) {
 }
 function tabbar(v) {
   const t = (href, ic, label, on) => `<a href="${href}" class="${on ? 'on' : ''}"><span>${ic}</span>${label}</a>`;
-  return `<nav class="tabbar no-print">${t('#/', icon('list'), 'Listes', v === 'home' || v === 'l')}${t('#/moi', icon('me'), 'Mes cadeaux', v === 'moi')}${t('#/qui', icon('who'), 'Qui offre quoi', v === 'qui')}${S.me.admin ? t('#/reglages', icon('gear'), 'Réglages', v === 'reglages') : ''}</nav>`;
+  return `<nav class="tabbar no-print">${t('#/', icon('list'), 'Listes', v === 'home' || v === 'l')}${t('#/moi', icon('me'), 'Mes cadeaux', v === 'moi')}${S.me.admin ? t('#/qui', icon('who'), 'Qui offre quoi', v === 'qui') : ''}${S.me.admin ? t('#/reglages', icon('gear'), 'Réglages', v === 'reglages') : ''}</nav>`;
 }
 
 // ---------- Connexion ----------
@@ -195,8 +195,9 @@ function giftCard(g) {
   const mine = myRes(g); const taken = isTaken(g);
   const res = g.reservations;
   let status;
-  if (mine) status = `<span class="badge ${mine.status === 'reserve' ? 'res' : mine.status}">✓ Vous</span> ` + res.filter(r => r !== mine).map(r => `<span class="badge">${esc(r.by)}</span>`).join(' ');
+  if (mine) status = `<span class="badge ${mine.status === 'reserve' ? 'res' : mine.status}">✓ Vous</span> ` + res.filter(r => r !== mine).map(r => `<span class="badge">${r.by ? esc(r.by) : 'Une autre personne'}</span>`).join(' ');
   else if (!res.length) status = `<span class="badge free">Disponible</span>`;
+  else if (!S.me.admin) status = `<span class="badge res">${g.multi ? `Déjà choisi par ${res.length} personne${res.length > 1 ? 's' : ''}` : 'Déjà réservé'}</span>`;
   else status = res.filter(r => r !== mine).map(r => `<span class="badge ${r.status === 'reserve' ? 'res' : r.status}">${esc(keyOf(r.by) === keyOf(S.me.name) ? 'Vous' : r.by)} · ${STATUS[r.status] || 'Réservé'}</span>`).join(' ');
   let actions;
   if (mine) {

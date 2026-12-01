@@ -17,7 +17,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 | Hébergement | **Vercel** (fonction Node) + base **Turso** (libSQL), comme il en a l'habitude |
 | Droits | **Seul l'admin** ajoute, modifie, supprime ou réordonne les cadeaux et les listes. La famille peut **seulement réserver** |
 | Accès | Prénom + **code familial** (`FAMILY_CODE`) pour la famille, prénom + **mot de passe** (`ADMIN_PASSWORD`) pour l'admin. Pas de comptes individuels |
-| Qui a réservé | La réservation est enregistrée au prénom saisi à la connexion. Elle est visible sur la fiche du cadeau et dans « Qui offre quoi » |
+| Qui a réservé | La réservation est enregistrée au prénom saisi à la connexion. **Seul l'admin voit qui offre quoi** (noms sur les fiches + onglet « Qui offre quoi »). La famille voit seulement « Déjà réservé » et ses propres réservations : `state()` remplace les autres réservations par `{ by: null }` côté serveur (décision du 2026-12-01) |
 | Filles | Elles n'ont **pas accès** à l'appli : pas de mode enfant |
 | Masquage | **Pas besoin** de cacher les réservations au propriétaire d'une liste |
 | Budget | Pas de plafond. On affiche seulement un total estimé par personne (« Mes cadeaux ») |
@@ -29,7 +29,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 - Une page par liste. Les priorités de Lorette sont marquées ★, affichées en tête et filtrables.
 - Chaque cadeau peut avoir : un titre, une photo (prise au téléphone et redimensionnée à ~900 px dans le navigateur), un prix indicatif, jusqu'à 6 liens, une note, un drapeau prioritaire et un drapeau « plusieurs personnes peuvent l'offrir » (`multi`, pour les bonbons, les cartes cadeaux, etc.).
 - Le bouton « Je m'en occupe » réserve un cadeau. Ensuite, la personne suit le statut **Réservé → Acheté → Emballé** et peut saisir le montant payé.
-- Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (cadeaux regroupés par personne, cadeaux restants ; l'admin peut y retirer une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
+- Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (admin seulement : cadeaux regroupés par personne, cadeaux restants, retrait d'une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
 - Export PDF : `window.print()` avec une feuille de style `@media print`.
 - Le lien `/?code=XXXX` préremplit le code familial. L'appli est installable sur l'écran d'accueil (manifest et icône SVG).
 
