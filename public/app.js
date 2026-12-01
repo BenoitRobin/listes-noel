@@ -325,16 +325,12 @@ function giftForm(g, listId) {
       <span class="grow"></span><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn primary">Enregistrer</button></div>
   </form>`);
 }
-// Cadeau hors liste (famille) : titre, prix, lien, note. Il est réservé d'office au nom de l'auteur.
+// Cadeau hors liste (famille) : quoi et pour qui. Il est réservé d'office au nom de l'auteur.
 function extraForm(listId) {
-  const l = S.lists.find(x => x.id === listId);
-  modal(`<form id="extra-form" data-list="${listId}">
+  modal(`<form id="extra-form">
     <h2>J’offre autre chose</h2>
-    <p class="small muted" style="margin-top:0">Pour ${esc(l ? l.name : '')}. Le cadeau sera réservé à votre nom. Les autres verront qu’il est pris, sans savoir que c’est vous.</p>
     <label for="xt">Quoi ?</label><input id="xt" type="text" name="title" required maxlength="200" placeholder="ex. Puzzle 1000 pièces">
-    <label for="xp">Prix indicatif (€, facultatif)</label><input id="xp" type="text" inputmode="decimal" name="price">
-    <label for="xl">Lien (facultatif)</label><input id="xl" type="text" inputmode="url" autocapitalize="none" name="link" placeholder="https://…">
-    <label for="xn">Note (facultatif)</label><textarea id="xn" name="note" maxlength="1000"></textarea>
+    <label for="xw">Pour qui ?</label><select id="xw" name="listId">${S.lists.map(l => `<option value="${l.id}" ${l.id === listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
     <div class="foot"><span class="grow"></span><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn primary">Ajouter</button></div>
   </form>`);
 }
@@ -364,8 +360,10 @@ document.addEventListener('submit', async e => {
   if (f.id === 'extra-form') {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f));
-    try { await api('POST', `lists/${f.dataset.list}/extra`, d); closeModal(); toast('C’est noté, merci !'); render(); }
-    catch (err) { toast('⚠️ ' + err.message); }
+    try {
+      await api('POST', `lists/${d.listId}/extra`, { title: d.title }); closeModal(); toast('C’est noté, merci !');
+      if (route().id !== d.listId) location.hash = '#/l/' + d.listId; else render();
+    } catch (err) { toast('⚠️ ' + err.message); }
   }
   if (f.id === 'list-form') {
     e.preventDefault();
