@@ -124,16 +124,14 @@ function renderLogin() {
     <form class="card" id="login" style="margin-top:20px">
       <label for="ln">Votre prénom</label>
       <input id="ln" type="text" name="name" autocomplete="given-name" value="${esc(saved)}" required placeholder="ex. Mamie Jeanne">
-      <div class="seg" role="tablist">
-        <button type="button" data-tab="family" class="${ui.loginTab === 'family' ? 'on' : ''}">Famille</button>
-        <button type="button" data-tab="admin" class="${ui.loginTab === 'admin' ? 'on' : ''}">Administrateur</button>
-      </div>
       ${ui.loginTab === 'family'
         ? `<label for="lc">Code familial</label><input id="lc" type="text" name="code" autocomplete="off" autocapitalize="none" required>`
-        : `<label for="lp">Mot de passe</label><input id="lp" type="password" name="password" autocomplete="current-password" required>`}
+        : `<label for="lp">Mot de passe administrateur</label><input id="lp" type="password" name="password" autocomplete="current-password" required>`}
       <div class="err" id="lerr"></div>
       <button class="btn primary" style="width:100%;margin-top:6px">Entrer</button>
-    </form></div>`;
+    </form>
+    <button type="button" class="admin-link" data-tab="${ui.loginTab === 'family' ? 'admin' : 'family'}">${ui.loginTab === 'family' ? 'Admin' : '← Accès famille'}</button>
+    </div>`;
   const code = new URLSearchParams(location.search).get('code');
   if (code && $('#lc')) $('#lc').value = code;
 }

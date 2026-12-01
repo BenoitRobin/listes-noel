@@ -293,3 +293,7 @@ select.status { width: auto; padding: 6px 10px; font-size: 14px; border-radius: 
 [data-theme="sapin"] .tabbar a.on { background: var(--primary); color: var(--primary-ink); }
 
 .modern .edit-btn .pen { display: inline; } .edit-btn .pen { display: none; }
+
+/* Accès admin discret sur l'écran de connexion */
+.admin-link { position: fixed; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); background: none; border: 0; color: var(--muted); opacity: .55; font-size: 12px; padding: 8px; cursor: pointer; }
+.admin-link:hover, .admin-link:focus-visible { opacity: 1; }
