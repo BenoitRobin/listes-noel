@@ -1,0 +1,9 @@
+{
+  "name": "Listes de Noël",
+  "short_name": "Noël",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2ead8",
+  "theme_color": "#123c2f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

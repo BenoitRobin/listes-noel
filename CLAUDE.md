@@ -1,0 +1,97 @@
+# CLAUDE.md — Listes de Noël 2026
+
+Ce fichier résume le projet pour une future session de Claude (ou un humain) : le contexte, les décisions prises et le fonctionnement du code.
+Langue du projet : **français**, pour l'interface, les messages d'erreur, les commentaires et les échanges avec le propriétaire.
+
+## Contexte
+
+- Appli web privée de listes de Noël pour une famille. Le propriétaire est le papa (rôle **admin**).
+- Listes : **Lorette**, **Mathilde** (les deux filles), **Maman**, **Papa** (ces deux-là sont vides au départ).
+- Les listes des filles viennent de photos de leurs lettres (`../assetsListes/`) et sont préremplies dans `lib/seed.json`.
+- Au moins 10 personnes de la famille consultent l'appli, surtout sur **mobile**.
+
+## Décisions validées par le propriétaire (ne pas remettre en cause sans lui demander)
+
+| Sujet | Décision |
+|---|---|
+| Hébergement | **Vercel** (fonction Node) + base **Turso** (libSQL), comme il en a l'habitude |
+| Droits | **Seul l'admin** ajoute, modifie, supprime ou réordonne les cadeaux et les listes. La famille peut **seulement réserver** |
+| Accès | Prénom + **code familial** (`FAMILY_CODE`) pour la famille, prénom + **mot de passe** (`ADMIN_PASSWORD`) pour l'admin. Pas de comptes individuels |
+| Qui a réservé | La réservation est enregistrée au prénom saisi à la connexion. Elle est visible sur la fiche du cadeau et dans « Qui offre quoi » |
+| Filles | Elles n'ont **pas accès** à l'appli : pas de mode enfant |
+| Masquage | **Pas besoin** de cacher les réservations au propriétaire d'une liste |
+| Budget | Pas de plafond. On affiche seulement un total estimé par personne (« Mes cadeaux ») |
+| Style | Thèmes classiques jugés trop « gnangnan ». **Thème validé : n° 6 « Sapin »**, moderne, défini par défaut |
+| Prix et liens | Claude a fait une première recherche (29 prix sur 35, 9 liens). Le propriétaire complète ou corrige ensuite via l'interface |
+
+## Fonctionnalités
+
+- Une page par liste. Les priorités de Lorette sont marquées ★, affichées en tête et filtrables.
+- Chaque cadeau peut avoir : un titre, une photo (prise au téléphone et redimensionnée à ~900 px dans le navigateur), un prix indicatif, jusqu'à 6 liens, une note, un drapeau prioritaire et un drapeau « plusieurs personnes peuvent l'offrir » (`multi`, pour les bonbons, les cartes cadeaux, etc.).
+- Le bouton « Je m'en occupe » réserve un cadeau. Ensuite, la personne suit le statut **Réservé → Acheté → Emballé** et peut saisir le montant payé.
+- Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (cadeaux regroupés par personne, cadeaux restants ; l'admin peut y retirer une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
+- Export PDF : `window.print()` avec une feuille de style `@media print`.
+- Le lien `/?code=XXXX` préremplit le code familial. L'appli est installable sur l'écran d'accueil (manifest et icône SVG).
+
+## Architecture
+
+```
+api/index.js        Fonction Vercel unique : réexporte lib/handler.js
+lib/handler.js      Toute l'API : routes, sessions, accès Turso, création du schéma et préremplissage
+lib/seed.json       Contenu initial (réglages, 4 listes, cadeaux avec prix, liens et notes)
+public/index.html   Coquille de la SPA, chargement des polices Google
+public/app.js       Interface en JS vanilla : routage par hash, rendu en template strings
+public/style.css    Thèmes (variables CSS) et composants
+vercel.json         outputDirectory=public ; réécrit /api/:path* vers /api/index?__path=:path*
+dev-server.js       Serveur local qui sert public/ et appelle le handler (base file:local.db)
+README.md           Guide de déploiement pas à pas
+```
+
+- **Aucun framework** ni étape de build. Seule dépendance : `@libsql/client`.
+- Sessions : cookie `noel` signé en HMAC-SHA256 (`SESSION_SECRET`), HttpOnly, valable 120 jours. Il contient `{ role: 'admin'|'family', name }`.
+- Le chemin de l'API se lit dans `?__path=` (réécriture Vercel) ou, en local, dans le chemin de l'URL.
+- Le schéma est créé avec `CREATE TABLE IF NOT EXISTS` au premier appel. Le préremplissage depuis `seed.json` ne se fait **que si la table `lists` est vide**.
+- Toutes les mutations renvoient l'état complet (`GET /api/state`) que le client re-rend.
+
+### Tables Turso
+
+- `settings(key, value JSON)` : `title`, `theme`, `snow`
+- `lists(id, name, emoji, intro, ord)`
+- `gifts(id, list_id, title, priority, note, links JSON, price, image, multi, ord, created_at)`
+- `reservations(gift_id, by_name, by_key, status, note, paid, at)`, clé primaire `(gift_id, by_key)`. `by_key` est le prénom normalisé (minuscules, sans accents).
+- `images(id, mime, data base64, created_at)`, servies par `GET /api/img/:id`
+
+### Routes `/api/*`
+
+Publiques : `POST login`, `POST logout`.
+Connecté : `GET state`, `POST|PUT|DELETE gifts/:id/reserve`, `GET img/:id`.
+Admin : `POST gifts`, `PUT|DELETE gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`.
+
+## Thèmes
+
+Ils sont définis par `[data-theme=…]` dans `style.css` et listés dans `THEMES` (`app.js` et `lib/handler.js`, à garder synchronisés).
+
+- Classiques : `tradition`, `nordique`, `epices`. Ils utilisent des émojis, une guirlande et des motifs.
+- Modernes (`modern: true`, ce qui ajoute la classe `.modern` sur `<html>`) : `minuit`, `editorial`, **`sapin` (par défaut)**. Ils masquent les émojis (`.emo`), la guirlande et les motifs, et affichent l'initiale du cadeau à la place de la photo manquante.
+- Navigation : icônes SVG au trait (`ICONS` dans `app.js`).
+- Pour ajouter un thème : bloc de variables CSS + entrée dans `THEMES` (front) + entrée dans `THEMES` (handler).
+
+## Variables d'environnement (Vercel)
+
+`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ADMIN_PASSWORD`, `FAMILY_CODE`, `SESSION_SECRET`.
+Sans elles, des valeurs par défaut de test sont utilisées (`admin-noel` / `sapin2026`) : **à ne jamais garder en production**. Ne jamais écrire de secret dans le dépôt.
+
+## Développement
+
+```bash
+npm install
+ADMIN_PASSWORD=test FAMILY_CODE=sapin node dev-server.js   # http://localhost:3000
+```
+
+Les tests ont été faits avec Playwright (émulation iPhone 13) : connexion admin et famille, réservation, refus d'une double réservation, refus des routes admin pour la famille, envoi de photo, 6 thèmes. Les aperçus sont dans `../apercus/`.
+
+## Points à vérifier ou pistes
+
+- À vérifier par le propriétaire : « La Légende de Spectral », supposé être *Les Royaumes de Feu – Légendes : Spectral* ; « Tueurs de dragons », probablement de la même série ; les références Ongles Safari et Xooloo (« my cousine »), introuvables en ligne.
+- Option proposée mais pas encore demandée : confirmer ou changer le prénom au moment de « Je m'en occupe », pour un téléphone partagé.
+- La limite anti-force brute de la connexion est en mémoire, par instance Vercel (protection « au mieux »).

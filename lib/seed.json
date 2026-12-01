@@ -1,0 +1,233 @@
+{
+  "settings": {
+    "title": "Nos listes de Noël 2026",
+    "theme": "sapin",
+    "snow": true
+  },
+  "lists": [
+    {
+      "id": "lorette",
+      "name": "Lorette",
+      "emoji": "📚",
+      "intro": "Les cadeaux marqués d'une étoile sont ses priorités.",
+      "gifts": [
+        {
+          "title": "Livre de pâtisserie",
+          "priority": true,
+          "price": 15
+        },
+        {
+          "title": "Bracelet en or avec une fleur",
+          "priority": true
+        },
+        {
+          "title": "Bracelet avec tissu qui rentre dedans",
+          "priority": true,
+          "note": "Voir le modèle chez Ongles Safari."
+        },
+        {
+          "title": "Casque JBL noir",
+          "priority": true,
+          "price": 45,
+          "links": [
+            "https://www.electrodepot.fr/casque-bluetooth-jbl-tune-520bt-black.html",
+            "https://www.ldlc.com/fiche/PB00745807.html"
+          ],
+          "note": "Modèle proposé : JBL Tune 520BT noir (sans fil)."
+        },
+        {
+          "title": "Sweat à capuche avec des ailes",
+          "priority": true,
+          "price": 30
+        },
+        {
+          "title": "Montre violette Décathlon",
+          "priority": true,
+          "price": 10,
+          "links": [
+            "https://www.decathlon.fr/enfant-bebe/montres-enfant"
+          ],
+          "note": "Rayon montres enfant de Décathlon, coloris violet."
+        },
+        {
+          "title": "Fairy Tail tome 34",
+          "priority": true,
+          "price": 7.2,
+          "links": [
+            "https://www.ludum.fr/mangas/fairy-tail-tome-34-1001514"
+          ],
+          "note": "Manga, éditions Pika."
+        },
+        {
+          "title": "Fairy Tail tome 36",
+          "priority": true,
+          "price": 7.2,
+          "links": [
+            "https://www.achatmoinscher.com/comparateur-de-prix-Librairie/manga-fairy-tail-tome-36.html"
+          ],
+          "note": "Manga, éditions Pika."
+        },
+        {
+          "title": "Fairy Tail tome 37",
+          "priority": true,
+          "price": 7.2,
+          "note": "Manga, éditions Pika."
+        },
+        {
+          "title": "Fairy Tail tome 41",
+          "priority": true,
+          "price": 7.2,
+          "note": "Manga, éditions Pika."
+        },
+        {
+          "title": "Roman « La Légende de Spectral »",
+          "priority": true,
+          "price": 17,
+          "links": [
+            "https://www.gallimard-jeunesse.fr/9782075130394/les-royaumes-de-feu-legendes.html"
+          ],
+          "note": "Les Royaumes de Feu – Légendes : Spectral (Tui T. Sutherland, Gallimard Jeunesse)."
+        },
+        {
+          "title": "Roman « Tueurs de dragons »",
+          "priority": true,
+          "price": 17,
+          "note": "Sans doute Les Royaumes de Feu – Légendes : Tueurs de dragons (Tui T. Sutherland). À vérifier."
+        },
+        {
+          "title": "Veste",
+          "note": "Voir sur Xooloo, « my cousine »."
+        },
+        {
+          "title": "La Boîte à musique tome 4",
+          "price": 11,
+          "note": "BD de Carbone et Gijé, éditions Dupuis."
+        },
+        {
+          "title": "La Boîte à musique tome 5",
+          "price": 11,
+          "links": [
+            "https://www.123comparer.fr/bandes-dessinees/8r5u1cjogc4dqpjugy3un.html"
+          ],
+          "note": "BD de Carbone et Gijé, éditions Dupuis."
+        },
+        {
+          "title": "Débardeur à paillettes",
+          "price": 15
+        },
+        {
+          "title": "Mini classeur",
+          "price": 6
+        },
+        {
+          "title": "La Quête de 100 tome 1",
+          "price": 7.2,
+          "links": [
+            "https://www.ludum.fr/mangas/fairy-tail-100-years-quest-tome-1-1001551"
+          ],
+          "note": "Fairy Tail : 100 Years Quest, tome 1 (Pika)."
+        },
+        {
+          "title": "Coque iPhone 7 blanche à pois noirs",
+          "price": 10
+        }
+      ]
+    },
+    {
+      "id": "mathilde",
+      "name": "Mathilde",
+      "emoji": "🦒",
+      "gifts": [
+        {
+          "title": "Squishy dumpling ou chat anti-stress",
+          "price": 8
+        },
+        {
+          "title": "Petites figurines de chevaux",
+          "multi": true,
+          "price": 8,
+          "note": "Par exemple Schleich, environ 8 € la figurine."
+        },
+        {
+          "title": "Bonbons (au moins 2 paquets)",
+          "multi": true,
+          "price": 3
+        },
+        {
+          "title": "Doudou girafe ou éléphant",
+          "price": 20
+        },
+        {
+          "title": "Les Messagers du dragon tome 2",
+          "price": 15,
+          "links": [
+            "https://livraddict.com/biblio/saga-les-messagers-du-dragon.html"
+          ]
+        },
+        {
+          "title": "Un gros cahier",
+          "price": 5
+        },
+        {
+          "title": "2 paquets de Malabar",
+          "multi": true,
+          "price": 3
+        },
+        {
+          "title": "Bitzee",
+          "price": 35,
+          "links": [
+            "https://www.auchan.fr/spin-master-bitzee-magicals/pr-C1803765",
+            "https://www.smythstoys.com/fr/fr-fr/jeux-video-et-gaming/compagnons-interactifs/bitzee/bitzee-mon-animal-interactif-niche-avec-chiot/p/253353"
+          ],
+          "note": "Animal virtuel interactif Spin Master, plusieurs versions existent."
+        },
+        {
+          "title": "Coque de téléphone à clapet",
+          "price": 12
+        },
+        {
+          "title": "Une balle",
+          "price": 5
+        },
+        {
+          "title": "Un stylet",
+          "price": 10
+        },
+        {
+          "title": "Carte cadeau PADD",
+          "multi": true
+        },
+        {
+          "title": "Carte cadeau King Jouet",
+          "multi": true
+        },
+        {
+          "title": "Assiettes chinoises (accessoire de cirque)",
+          "price": 12
+        },
+        {
+          "title": "Foulards de jonglage (accessoire de cirque)",
+          "price": 8
+        },
+        {
+          "title": "Une surprise !",
+          "multi": true,
+          "note": "Laissez parler votre imagination."
+        }
+      ]
+    },
+    {
+      "id": "maman",
+      "name": "Maman",
+      "emoji": "💝",
+      "gifts": []
+    },
+    {
+      "id": "papa",
+      "name": "Papa",
+      "emoji": "🎩",
+      "gifts": []
+    }
+  ]
+}
