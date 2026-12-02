@@ -31,6 +31,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 - Chaque cadeau peut avoir : un titre, une photo (prise au téléphone et redimensionnée à ~900 px dans le navigateur), un prix indicatif, jusqu'à 6 liens, une note, un drapeau prioritaire et un drapeau « plusieurs personnes peuvent l'offrir » (`multi`, pour les bonbons, les cartes cadeaux, etc.).
 - Le bouton « Je m'en occupe » réserve un cadeau. Ensuite, la personne suit le statut **Réservé → Acheté → Emballé** et peut saisir le montant payé.
 - Vues : Accueil (cartes avec progression), Liste, **Mes cadeaux** (budget et avancement), **Qui offre quoi** (admin seulement : cadeaux regroupés par personne, cadeaux restants, retrait d'une réservation), **Réglages** (admin : thème, neige, titre, gestion des listes, lien de partage, sauvegarde JSON).
+- Image depuis un lien (demande du 2026-12-02) : dans le formulaire cadeau, quand on renseigne un lien et qu'il n'y a pas de photo, `POST /api/link-image` (admin) lit la page et prend `og:image`, `twitter:image`, `image_src`, le JSON-LD ou l'image Amazon ; le navigateur la redimensionne puis l'envoie à `/upload`. Bouton « Image depuis le lien » pour forcer, et bouton « Compléter les images depuis les liens » dans Réglages pour les cadeaux existants. Protection SSRF : refus des IP privées (à chaque redirection), 8 s, 3 Mo max. Certains sites (Amazon, Fnac…) peuvent bloquer les serveurs Vercel : on ajoute alors la photo à la main.
 - Bouton « J'offre autre chose » en bas de chaque liste (famille et admin) : crée un cadeau `extra` déjà réservé, limité à 30 par personne. Annuler la réservation de l'auteur (par lui ou par l'admin) supprime le cadeau.
 - Export PDF : `window.print()` avec une feuille de style `@media print`.
 - Écran de connexion : prénom + code familial uniquement ; l'accès admin est caché : un appui sur le badge « NOËL » en haut bascule vers le mot de passe admin (un nouvel appui revient au code familial), rien d'autre ne l'indique (demande du 2026-12-01).
@@ -68,7 +69,7 @@ README.md           Guide de déploiement pas à pas
 
 Publiques : `POST login`, `POST logout`.
 Connecté : `GET state`, `POST|PUT|DELETE gifts/:id/reserve`, `POST lists/:id/extra` (hors liste), `DELETE gifts/:id` (admin, ou auteur d'un cadeau hors liste), `GET img/:id`.
-Admin : `POST gifts`, `PUT gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`.
+Admin : `POST gifts`, `PUT gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`, `POST link-image`.
 
 ## Thèmes
 

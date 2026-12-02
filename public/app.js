@@ -292,6 +292,10 @@ function viewSettings() {
         <p class="small">Télécharge toutes les listes et réservations au format JSON.</p>
         <a class="btn" href="/api/export" download>Télécharger la sauvegarde</a>
       </section>
+      <section class="section card"><h2>Images</h2>
+        <p class="small">Cherche une image sur la page du premier lien de chaque cadeau qui n’a pas encore de photo.</p>
+        <button class="btn" data-act="fill-images">Compléter les images depuis les liens</button>
+      </section>
       <button class="btn danger" data-act="logout">Se déconnecter</button>
       </main>`;
 }
@@ -316,6 +320,7 @@ function giftForm(g, listId) {
     <input type="hidden" name="image" value="${esc(g.image)}">
     <label for="gp">Prix indicatif (€)</label><input id="gp" type="text" inputmode="decimal" name="price" value="${g.price ?? ''}">
     <label for="gl">Liens (un par ligne)</label><textarea id="gl" name="links" rows="3" placeholder="https://…">${esc(g.links.join('\n'))}</textarea>
+    <button type="button" class="btn sm ghost" id="glimg" style="margin-top:6px">Image depuis le lien</button>
     <label for="gn">Note (taille, couleur, magasin…)</label><textarea id="gn" name="note">${esc(g.note)}</textarea>
     <label class="check"><input type="checkbox" name="priority" ${g.priority ? 'checked' : ''}> ★ Prioritaire</label>
     <label class="check"><input type="checkbox" name="multi" ${g.multi ? 'checked' : ''}> 👥 Plusieurs personnes peuvent l’offrir</label>
@@ -385,10 +390,43 @@ document.addEventListener('change', async e => {
       pic.innerHTML = `<img src="${esc(image)}" alt="">`; $('#gnopic').classList.remove('hidden');
     } catch (err) { pic.textContent = '📷'; toast('⚠️ ' + err.message); }
   }
+  if (t.id === 'gl') fillFromLink(true);
   if (t.dataset.act === 'status') act(api('PUT', `gifts/${t.dataset.id}/reserve`, { status: t.value }), 'Statut mis à jour');
   if (t.dataset.act === 'paid') act(api('PUT', `gifts/${t.dataset.id}/reserve`, { paid: t.value }), 'Montant enregistré');
   if (t.dataset.act === 'snow') act(api('PUT', 'settings', { snow: t.checked }));
 });
+// Image d'illustration depuis le premier lien : le serveur lit la page, le navigateur redimensionne et envoie.
+async function imageFromLink(url) {
+  const { data } = await api('POST', 'link-image', { url });
+  const blob = await (await fetch(data)).blob();
+  const { image } = await api('POST', 'upload', { data: await shrink(blob, 900) });
+  return image;
+}
+async function fillFromLink(auto) {
+  const f = $('#gift-form'); if (!f) return;
+  const url = $('#gl').value.split(/\s*\n\s*/).find(Boolean);
+  if (!url) { if (!auto) toast('Ajoutez d’abord un lien'); return; }
+  if (auto && f.image.value) return;
+  const pic = $('#gpic'); const before = pic.innerHTML; pic.textContent = '⏳';
+  try {
+    const image = await imageFromLink(url);
+    if (!$('#gift-form')) return;
+    f.image.value = image; pic.innerHTML = `<img src="${esc(image)}" alt="">`; $('#gnopic').classList.remove('hidden');
+    if (auto) toast('Image récupérée depuis le lien');
+  } catch (err) { pic.innerHTML = before; toast('⚠️ ' + err.message + (auto ? ' Ajoutez une photo à la main.' : '')); }
+}
+// Réglages : complète les cadeaux qui ont un lien mais pas de photo
+async function fillMissingImages(btn) {
+  const todo = S.gifts.filter(g => !g.image && g.links.length);
+  if (!todo.length) return toast('Tous les cadeaux avec un lien ont déjà une image');
+  let ok = 0; btn.disabled = true;
+  for (const [i, g] of todo.entries()) {
+    btn.textContent = `Recherche ${i + 1}/${todo.length}…`;
+    try { const image = await imageFromLink(g.links[0]); await api('PUT', 'gifts/' + g.id, { image }); ok++; } catch {}
+  }
+  btn.disabled = false; btn.textContent = 'Compléter les images depuis les liens';
+  toast(`${ok} image${ok > 1 ? 's' : ''} ajoutée${ok > 1 ? 's' : ''} sur ${todo.length}`); render();
+}
 function shrink(file, max) {
   return new Promise((resolve, reject) => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -407,6 +445,7 @@ function shrink(file, max) {
 document.addEventListener('click', async e => {
   const tab = e.target.closest('[data-tab]');
   if (tab) { ui.loginTab = tab.dataset.tab; const n = $('#ln')?.value; renderLogin(); if (n) $('#ln').value = n; return; }
+  if (e.target.id === 'glimg') { fillFromLink(false); return; }
   if (e.target.id === 'gnopic') { $('#gift-form [name=image]').value = ''; $('#gpic').textContent = '📷'; e.target.classList.add('hidden'); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
@@ -420,6 +459,7 @@ document.addEventListener('click', async e => {
     case 'unreserve': if (confirm('Annuler votre réservation ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Réservation annulée'); break;
     case 'admin-unreserve': if (confirm(`Retirer la réservation de ${el.dataset.by} ?`)) act(api('DELETE', `gifts/${id}/reserve`, { by: el.dataset.by }), 'Réservation retirée'); break;
     case 'new-gift': giftForm(null, el.dataset.list); break;
+    case 'fill-images': fillMissingImages(el); break;
     case 'new-extra': extraForm(el.dataset.list); break;
     case 'del-extra': if (confirm('Retirer ce cadeau hors liste ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Cadeau retiré'); break;
     case 'edit-gift': giftForm(S.gifts.find(g => g.id === id)); break;
