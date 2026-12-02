@@ -34,6 +34,7 @@ Langue du projet : **français**, pour l'interface, les messages d'erreur, les c
 - Image depuis un lien (demande du 2026-12-02) : dans le formulaire cadeau, quand on renseigne un lien et qu'il n'y a pas de photo, `POST /api/link-image` (admin) lit la page et prend `og:image`, `twitter:image`, `image_src`, le JSON-LD ou l'image Amazon ; le navigateur la redimensionne puis l'envoie à `/upload`. Bouton « Image depuis le lien » pour forcer, et bouton « Compléter les images depuis les liens » dans Réglages pour les cadeaux existants. Protection SSRF : refus des IP privées (à chaque redirection), 8 s, 3 Mo max. Certains sites (Amazon, Fnac…) peuvent bloquer les serveurs Vercel : on ajoute alors la photo à la main.
 - Bouton « J'offre autre chose » en bas de chaque liste (famille et admin) : crée un cadeau `extra` déjà réservé, limité à 30 par personne. Annuler la réservation de l'auteur (par lui ou par l'admin) supprime le cadeau.
 - Export PDF : `window.print()` avec une feuille de style `@media print`.
+- Prénoms à la connexion (demande du 2026-12-02) : réglages `members` (famille) et `admins` (2 admins : Beud et Raqueo, même mot de passe), saisis dans Réglages, **jamais dans le dépôt public**. L'écran de connexion les propose en liste déroulante (+ « Autre… » pour une saisie libre), via `GET /api/names` (public). Sans liste, saisie libre.
 - Écran de connexion : prénom + code familial uniquement ; l'accès admin est caché : un appui sur le badge « NOËL » en haut bascule vers le mot de passe admin (un nouvel appui revient au code familial), rien d'autre ne l'indique (demande du 2026-12-01).
 - Le lien `/?code=XXXX` préremplit le code familial. L'appli est installable sur l'écran d'accueil (manifest et icône SVG).
 
@@ -59,15 +60,15 @@ README.md           Guide de déploiement pas à pas
 
 ### Tables Turso
 
-- `settings(key, value JSON)` : `title`, `theme`, `snow`
+- `settings(key, value JSON)` : `title`, `theme`, `snow`, `members`, `admins`
 - `lists(id, name, emoji, intro, ord)`
 - `gifts(id, list_id, title, priority, note, links JSON, price, image, multi, ord, created_at, extra_by, extra_key)` : `extra_*` = auteur d'un cadeau hors liste (colonnes ajoutées par `ALTER TABLE` dans `init()`)
-- `reservations(gift_id, by_name, by_key, status, note, paid, at)`, clé primaire `(gift_id, by_key)`. `by_key` est le prénom normalisé (minuscules, sans accents).
+- `reservations(gift_id, by_name, by_key, status, note, paid, at)`, clé primaire `(gift_id, by_key)`. `by_key` est le prénom normalisé (minuscules, **accents conservés** depuis le 2026-12-02, car « Vôvô » et « VóVó » sont deux personnes).
 - `images(id, mime, data base64, created_at)`, servies par `GET /api/img/:id`
 
 ### Routes `/api/*`
 
-Publiques : `POST login`, `POST logout`.
+Publiques : `POST login`, `POST logout`, `GET names`.
 Connecté : `GET state`, `POST|PUT|DELETE gifts/:id/reserve`, `POST lists/:id/extra` (hors liste), `DELETE gifts/:id` (admin, ou auteur d'un cadeau hors liste), `GET img/:id`.
 Admin : `POST gifts`, `PUT gifts/:id`, `POST lists/:id/order`, `POST lists`, `PUT|DELETE lists/:id`, `PUT settings`, `GET export`, `POST upload`, `POST link-image`.
 

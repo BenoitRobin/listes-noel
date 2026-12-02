@@ -6,7 +6,8 @@ const ui = { filter: 'all', loginTab: 'family' };
 const $ = (sel, el = document) => el.querySelector(sel);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const keyOf = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+// Prénom normalisé : minuscules, accents conservés (Vôvô et Vóvó sont deux personnes)
+const keyOf = s => String(s || '').normalize('NFC').toLowerCase().trim();
 const euro = n => n == null || n === '' ? '' : Number(n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(n) % 1 ? 2 : 0 });
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'lien'; } };
 const STATUS = { reserve: 'Réservé', achete: 'Acheté', emballe: 'Emballé 🎀' };
@@ -116,14 +117,25 @@ function tabbar(v) {
 
 // ---------- Connexion ----------
 function renderLogin() {
-  const saved = localStorage.getItem('noel-name') || '';
+  if (!ui.names) { ui.names = { members: [], admins: [] }; fetch('/api/names').then(r => r.json()).then(n => { if (n.members) { ui.names = n; if (!S) renderLogin(); } }).catch(() => {}); }
+  const saved = $('#ln')?.value || localStorage.getItem('noel-name') || '';
+  // Prénoms proposés (Réglages) : liste déroulante + « Autre… » ; sans liste, saisie libre
+  const names = ui.loginTab === 'family' ? ui.names.members : ui.names.admins;
+  const inList = names.some(n => keyOf(n) === keyOf(saved));
+  const other = !names.length || ui.otherName;
+  const nameField = names.length
+    ? `<select id="lsel" aria-label="Votre prénom" required><option value="" ${!inList && !other ? 'selected' : ''} disabled>Choisissez votre prénom</option>
+        ${names.map(n => `<option ${!other && keyOf(n) === keyOf(saved) ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+        <option value="__autre" ${other ? 'selected' : ''}>Autre…</option></select>
+       <input id="ln" type="${other ? 'text' : 'hidden'}" name="name" autocomplete="given-name" value="${esc(other ? '' : inList ? names.find(n => keyOf(n) === keyOf(saved)) : '')}" required placeholder="Votre prénom" style="margin-top:8px">`
+    : `<input id="ln" type="text" name="name" autocomplete="given-name" value="${esc(saved)}" required placeholder="ex. Mamie Jeanne">`;
   app.innerHTML = `<div class="login">
     <button type="button" class="tree" data-tab="${ui.loginTab === 'family' ? 'admin' : 'family'}" aria-label="Noël">${emo('🎄')}<span class="mark">Noël</span></button>
     <h1>Listes de Noël</h1>
     <p class="muted" style="text-align:center;margin:0">Pour voir les listes et réserver un cadeau.</p>
     <form class="card" id="login" style="margin-top:20px">
-      <label for="ln">Votre prénom</label>
-      <input id="ln" type="text" name="name" autocomplete="given-name" value="${esc(saved)}" required placeholder="ex. Mamie Jeanne">
+      <label for="${names.length ? 'lsel' : 'ln'}">Votre prénom</label>
+      ${nameField}
       ${ui.loginTab === 'family'
         ? `<label for="lc">Code familial</label><input id="lc" type="text" name="code" autocomplete="off" autocapitalize="none" required>`
         : `<label for="lp">Mot de passe administrateur</label><input id="lp" type="password" name="password" autocomplete="current-password" required>`}
@@ -284,6 +296,12 @@ function viewSettings() {
           <button class="btn sm" data-act="edit-list" data-id="${l.id}">Modifier</button></div>`).join('')}
         <button class="btn ghost" style="margin-top:10px" data-act="new-list">＋ Nouvelle liste</button>
       </section>
+      <section class="section card"><h2>Prénoms à la connexion</h2>
+        <p class="small">Un prénom par ligne. Ils sont proposés dans une liste sur l’écran de connexion (« Autre… » reste possible). Laissez vide pour une saisie libre.</p>
+        <label for="smem">Famille</label><textarea id="smem" rows="6" placeholder="Mamie Jeanne&#10;Tonton Paul">${esc((S.settings.members || []).join('\n'))}</textarea>
+        <label for="sadm">Administrateurs</label><textarea id="sadm" rows="2">${esc((S.settings.admins || []).join('\n'))}</textarea>
+        <button class="btn" style="margin-top:10px" data-act="save-names">Enregistrer les prénoms</button>
+      </section>
       <section class="section card"><h2>Partager</h2>
         <p class="small">Envoyez ce lien à la famille avec le code familial (défini dans Vercel, variable <code>FAMILY_CODE</code>).</p>
         <div class="row"><input type="text" readonly value="${esc(share)}" class="grow" style="width:auto"><button class="btn" data-act="copy" data-v="${esc(share)}">Copier</button></div>
@@ -391,6 +409,11 @@ document.addEventListener('change', async e => {
     } catch (err) { pic.textContent = '📷'; toast('⚠️ ' + err.message); }
   }
   if (t.id === 'gl') fillFromLink(true);
+  if (t.id === 'lsel') {
+    ui.otherName = t.value === '__autre';
+    const ln = $('#ln'); ln.type = ui.otherName ? 'text' : 'hidden'; ln.value = ui.otherName ? '' : t.value;
+    if (ui.otherName) ln.focus();
+  }
   if (t.dataset.act === 'status') act(api('PUT', `gifts/${t.dataset.id}/reserve`, { status: t.value }), 'Statut mis à jour');
   if (t.dataset.act === 'paid') act(api('PUT', `gifts/${t.dataset.id}/reserve`, { paid: t.value }), 'Montant enregistré');
   if (t.dataset.act === 'snow') act(api('PUT', 'settings', { snow: t.checked }));
@@ -444,7 +467,7 @@ function shrink(file, max) {
 // ---------- Clics ----------
 document.addEventListener('click', async e => {
   const tab = e.target.closest('[data-tab]');
-  if (tab) { ui.loginTab = tab.dataset.tab; const n = $('#ln')?.value; renderLogin(); if (n) $('#ln').value = n; return; }
+  if (tab) { ui.loginTab = tab.dataset.tab; ui.otherName = false; $('#ln') && ($('#ln').value = ''); renderLogin(); return; }
   if (e.target.id === 'glimg') { fillFromLink(false); return; }
   if (e.target.id === 'gnopic') { $('#gift-form [name=image]').value = ''; $('#gpic').textContent = '📷'; e.target.classList.add('hidden'); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -459,6 +482,10 @@ document.addEventListener('click', async e => {
     case 'unreserve': if (confirm('Annuler votre réservation ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Réservation annulée'); break;
     case 'admin-unreserve': if (confirm(`Retirer la réservation de ${el.dataset.by} ?`)) act(api('DELETE', `gifts/${id}/reserve`, { by: el.dataset.by }), 'Réservation retirée'); break;
     case 'new-gift': giftForm(null, el.dataset.list); break;
+    case 'save-names': {
+      const lines = id => $(id).value.split(/\s*\n\s*/).filter(Boolean);
+      act(api('PUT', 'settings', { members: lines('#smem'), admins: lines('#sadm') }).then(() => { ui.names = null; }), 'Prénoms enregistrés'); break;
+    }
     case 'fill-images': fillMissingImages(el); break;
     case 'new-extra': extraForm(el.dataset.list); break;
     case 'del-extra': if (confirm('Retirer ce cadeau hors liste ?')) act(api('DELETE', `gifts/${id}/reserve`, {}), 'Cadeau retiré'); break;
@@ -481,7 +508,7 @@ document.addEventListener('click', async e => {
     case 'theme': act(api('PUT', 'settings', { theme: el.dataset.v }), 'Thème « ' + THEMES[el.dataset.v].name + ' »'); break;
     case 'save-title': act(api('PUT', 'settings', { title: $('#st').value }), 'Titre enregistré'); break;
     case 'copy': navigator.clipboard?.writeText(el.dataset.v).then(() => toast('Lien copié')); break;
-    case 'logout': if (!confirm('Se déconnecter ?')) break; await api('POST', 'logout').catch(() => {}); S = null; render(); break;
+    case 'logout': if (!confirm('Se déconnecter ?')) break; await api('POST', 'logout').catch(() => {}); S = null; Object.assign(ui, { loginTab: 'family', otherName: false }); render(); break;
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
