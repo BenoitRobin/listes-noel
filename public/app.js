@@ -165,7 +165,7 @@ function myRes(g) { return g.reservations.find(r => keyOf(r.by) === keyOf(S.me.n
 
 function viewHome() {
   const cards = S.lists.map(l => {
-    const gs = giftsOf(l.id); const taken = gs.filter(g => g.reservations.length).length;
+    const gs = giftsOf(l.id).filter(g => !g.hidden); const taken = gs.filter(g => g.reservations.length).length;
     const pct = gs.length ? Math.round(taken / gs.length * 100) : 0;
     return `<a class="card list-card" href="#/l/${l.id}">
       <div class="emoji">${emo(l.emoji)}<span class="ini">${esc(l.name.slice(0, 1))}</span></div><h2>${esc(l.name)}</h2>
@@ -217,11 +217,11 @@ function giftCard(g) {
   } else if (!taken) {
     actions = `<button class="btn sm accent" data-act="reserve" data-id="${g.id}">Je m’en occupe${g.multi && res.length ? ' aussi' : ''}</button>`;
   } else actions = '';
-  return `<article class="gift ${res.length ? 'taken' : ''} ${mine ? 'mine' : ''}" id="g-${g.id}">
+  return `<article class="gift ${res.length ? 'taken' : ''} ${mine ? 'mine' : ''} ${g.hidden ? 'is-hidden' : ''}" id="g-${g.id}">
     <div class="pic">${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : `${emo('🎁')}<span class="ini">${esc(g.title.replace(/^[^\p{L}\d]+/u, '').slice(0, 1))}</span>`}</div>
     <div>
       <h3>${g.priority ? '<span class="star" title="Prioritaire">★</span> ' : ''}${esc(g.title)}</h3>
-      <div class="meta">${g.extra ? `<span class="badge extra">Hors liste${g.addedBy && !g.addedByMe ? ' · ajouté par ' + esc(g.addedBy) : ''}</span>` : ''}${g.price != null ? `<span class="price">≈ ${euro(g.price)}</span>` : ''}${g.multi ? '<span>👥 Plusieurs personnes peuvent l’offrir</span>' : ''}</div>
+      <div class="meta">${g.hidden ? '<span class="badge hid">Masqué</span>' : ''}${g.extra ? `<span class="badge extra">Hors liste${g.addedBy && !g.addedByMe ? ' · ajouté par ' + esc(g.addedBy) : ''}</span>` : ''}${g.price != null ? `<span class="price">≈ ${euro(g.price)}</span>` : ''}${g.multi ? '<span>👥 Plusieurs personnes peuvent l’offrir</span>' : ''}</div>
       ${g.note ? `<p class="note">${esc(g.note)}</p>` : ''}
       ${g.links.length ? `<div class="links">${g.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(host(u))}</a>`).join('')}</div>` : ''}
     </div>
@@ -258,7 +258,7 @@ function viewWho() {
   S.gifts.forEach(g => g.reservations.forEach(r => { (givers[r.by] ||= []).push({ g, r }); }));
   const names = Object.keys(givers).sort((a, b) => a.localeCompare(b, 'fr'));
   const listName = id => { const l = S.lists.find(x => x.id === id); return l ? `${l.emoji} ${l.name}` : ''; };
-  const free = S.lists.map(l => ({ l, n: giftsOf(l.id).filter(g => !g.reservations.length).length }));
+  const free = S.lists.map(l => ({ l, n: giftsOf(l.id).filter(g => !g.hidden && !g.reservations.length).length }));
   return hero('Qui offre quoi', 'Pour éviter les doublons et s’organiser entre nous.')
     + `<main class="wrap">
       <div class="toolbar"><button class="chip" data-act="print">Exporter en PDF</button></div>
@@ -342,6 +342,7 @@ function giftForm(g, listId) {
     <label for="gn">Note (taille, couleur, magasin…)</label><textarea id="gn" name="note">${esc(g.note)}</textarea>
     <label class="check"><input type="checkbox" name="priority" ${g.priority ? 'checked' : ''}> ★ Prioritaire</label>
     <label class="check"><input type="checkbox" name="multi" ${g.multi ? 'checked' : ''}> 👥 Plusieurs personnes peuvent l’offrir</label>
+    <label class="check"><input type="checkbox" name="hidden" ${g.hidden ? 'checked' : ''}> Masquer (la famille ne le voit plus)</label>
     <label for="glist">Liste</label><select id="glist" name="listId">${S.lists.map(l => `<option value="${l.id}" ${l.id === g.listId ? 'selected' : ''}>${esc(l.emoji)} ${esc(l.name)}</option>`).join('')}</select>
     ${g.id ? `<label>Ordre</label><div class="row"><button type="button" class="btn sm ghost" data-act="move-gift" data-id="${g.id}" data-d="-1">↑ Monter</button><button type="button" class="btn sm ghost" data-act="move-gift" data-id="${g.id}" data-d="1">↓ Descendre</button></div>` : ''}
     <div class="foot">${g.id ? `<button type="button" class="btn danger" data-act="del-gift" data-id="${g.id}">Supprimer</button>` : ''}
@@ -375,7 +376,7 @@ document.addEventListener('submit', async e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f));
     const body = { title: d.title, price: d.price, note: d.note, image: d.image, listId: d.listId,
-      links: d.links.split(/\s*\n\s*/).filter(Boolean), priority: !!d.priority, multi: !!d.multi };
+      links: d.links.split(/\s*\n\s*/).filter(Boolean), priority: !!d.priority, multi: !!d.multi, hidden: !!d.hidden };
     const id = f.dataset.id;
     try { await api(id ? 'PUT' : 'POST', id ? 'gifts/' + id : 'gifts', body); closeModal(); toast(id ? 'Cadeau modifié' : 'Cadeau ajouté'); render(); }
     catch (err) { toast('⚠️ ' + err.message); }

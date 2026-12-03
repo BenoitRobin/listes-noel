@@ -301,3 +301,8 @@ button.tree { display: block; margin: 0 auto; background: none; border: 0; paddi
 .badge.extra { background: transparent; border: 1px dashed currentColor; font-weight: 600; }
 .extra-cta { margin: 22px 0 8px; text-align: center; }
 .extra-cta p { margin: 0 0 8px; }
+
+/* Cadeau masqué (visible de l'admin seulement) */
+.gift.is-hidden { opacity: .55; border-style: dashed; }
+.badge.hid { background: transparent; border: 1px solid currentColor; }
+@media print { .gift.is-hidden { display: none; } }
