@@ -306,3 +306,14 @@ button.tree { display: block; margin: 0 auto; background: none; border: 0; paddi
 .gift.is-hidden { opacity: .55; border-style: dashed; }
 .badge.hid { background: transparent; border: 1px solid currentColor; }
 @media print { .gift.is-hidden { display: none; } }
+
+/* Cadeau choisi : fond pastel (vert d'eau pris par quelqu'un, pêche pris par moi) — demande du 2026-12-03 */
+:root { --taken-bg: #dcefe4; --taken-line: #b9dcc8; --mine-bg: #fde3c8; }
+[data-theme="minuit"] { --taken-bg: #1e2a25; --taken-line: #2f4239; --mine-bg: #33281c; }
+.gift.taken { opacity: 1; background: var(--taken-bg); }
+.gift.taken .actions { border-top-color: var(--taken-line); }
+.gift.taken .pic, .gift.taken .links a { background: rgba(255,255,255,.55); }
+[data-theme="minuit"] .gift.taken .pic, [data-theme="minuit"] .gift.taken .links a { background: rgba(255,255,255,.06); }
+.gift.taken.mine { background: var(--mine-bg); }
+.gift.taken.is-hidden { opacity: .55; }
+@media print { .gift.taken { background: #fff; } }
